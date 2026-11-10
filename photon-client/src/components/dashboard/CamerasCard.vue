@@ -41,6 +41,10 @@ const fpsTooLow = computed<boolean>(() => {
   return currFPS - targetFPS < -5 && currFPS !== 0 && !driverMode && gpuAccel && isReflective;
 });
 
+// Spectrum (photonvision-139): a native camera's real detection rate; the Java fps is only the preview
+const nativeFps = computed<number | undefined>(() => useStateStore().currentPipelineResults?.nativeFps);
+const nativeLatency = computed<number>(() => useStateStore().currentPipelineResults?.nativeLatency || 0);
+
 const performanceRecommendation = computed<string>(() => {
   if (
     fpsTooLow.value &&
@@ -67,8 +71,15 @@ const performanceRecommendation = computed<string>(() => {
         style="font-size: 1.1rem; padding: 0; margin: 0"
         variant="text"
       >
-        <span class="pr-1">{{ Math.round(useStateStore().currentPipelineResults?.fps || 0) }}&nbsp;FPS &ndash;</span
-        ><span>{{ performanceRecommendation }}</span>
+        <template v-if="nativeFps !== undefined">
+          <span class="pr-1" data-testid="native-fps"
+            >{{ Math.round(nativeFps) }}&nbsp;FPS detection &ndash; {{ nativeLatency.toFixed(1) }} ms latency</span
+          >
+        </template>
+        <template v-else>
+          <span class="pr-1">{{ Math.round(useStateStore().currentPipelineResults?.fps || 0) }}&nbsp;FPS &ndash;</span
+          ><span>{{ performanceRecommendation }}</span>
+        </template>
       </v-chip>
       <v-chip v-else label variant="text" color="red" style="font-size: 1rem; padding: 0; margin: 0">
         <span class="pr-1"> Camera not connected </span>
@@ -95,6 +106,14 @@ const performanceRecommendation = computed<string>(() => {
         <v-btn size="small" variant="text" @click="setRobotState({ idleWhileDisabled: false })">Full speed</v-btn>
       </template>
     </v-alert>
+    <div
+      v-if="nativeFps !== undefined && useCameraSettingsStore().currentCameraSettings.isConnected"
+      data-testid="preview-label"
+      class="ml-3 mr-3 mb-1 text-caption text-medium-emphasis"
+    >
+      Preview {{ Math.round(useStateStore().currentPipelineResults?.fps || 0) }} fps (screen only; detection runs at
+      {{ Math.round(nativeFps) }} fps)
+    </div>
     <v-divider class="ml-3 mr-3" />
     <v-row class="stream-viewer-container pa-3 align-center">
       <v-col v-if="value?.includes(0)" class="stream-view">

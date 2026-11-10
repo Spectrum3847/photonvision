@@ -70,8 +70,15 @@ const fpsTooLow = computed<boolean>(() => {
             class="pr-1"
             :style="{ color: fpsTooLow ? 'rgb(var(--v-theme-error))' : 'rgb(var(--v-theme-primary))' }"
           >
-            &nbsp;{{ Math.round(useStateStore().currentPipelineResults?.fps || 0) }}&nbsp;FPS &ndash;
-            {{ Math.min(Math.round(useStateStore().currentPipelineResults?.latency || 0), 9999) }} ms latency
+            <template v-if="useStateStore().currentPipelineResults?.nativeFps !== undefined">
+              &nbsp;{{ Math.round(useStateStore().currentPipelineResults?.nativeFps || 0) }}&nbsp;FPS detection &ndash;
+              {{ (useStateStore().currentPipelineResults?.nativeLatency || 0).toFixed(1) }} ms latency (preview
+              {{ Math.round(useStateStore().currentPipelineResults?.fps || 0) }} fps, screen only)
+            </template>
+            <template v-else>
+              &nbsp;{{ Math.round(useStateStore().currentPipelineResults?.fps || 0) }}&nbsp;FPS &ndash;
+              {{ Math.min(Math.round(useStateStore().currentPipelineResults?.latency || 0), 9999) }} ms latency
+            </template>
           </span>
         </v-chip>
         <v-chip v-else label color="red" variant="text" style="font-size: 1rem; padding: 0; margin: 0">

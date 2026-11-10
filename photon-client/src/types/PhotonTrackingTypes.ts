@@ -74,6 +74,10 @@ export interface PipelineResult {
   sequenceID: number;
   fps: number;
   latency: number;
+  // Spectrum (photonvision-139): native cameras detect every frame natively; fps/latency above are the
+  // capped Java preview's. Present only while the camera publishes natively.
+  nativeFps?: number;
+  nativeLatency?: number;
   // Focus pipeline
   focus?: number;
   targets: PhotonTarget[];

@@ -161,14 +161,21 @@ public class CameraHealthPublisher implements CVPipelineResultConsumer {
         var nativePub = org.photonvision.vision.pipe.impl.NativePublish.current();
         if (nativePub != null && nativePub.active() && nativePub.published() >= 0) {
             long pub = nativePub.published();
-            if (nativeAtWindowStart >= 0) fps.set((pub - nativeAtWindowStart) / window);
+            if (nativeAtWindowStart >= 0) {
+                double f = (pub - nativeAtWindowStart) / window;
+                fps.set(f);
+                nativeFps = f;
+            }
             nativeAtWindowStart = pub;
             latencyMs.set(nativePub.latencyMs());
+            nativeLatencyMs = nativePub.latencyMs();
             frames.set(pub);
             int[] pol = nativePub.activePolicy();
             policyProcessEvery.set(pol[2]);
         } else {
             nativeAtWindowStart = -1;
+            nativeFps = -1;
+            nativeLatencyMs = -1;
             fps.set(count / window);
             latencyMs.set(count > 0 ? sumLatencyMs / count : 0);
             frames.set(total);
@@ -180,6 +187,21 @@ public class CameraHealthPublisher implements CVPipelineResultConsumer {
         windowStartNs = now;
         count = 0;
         sumMs = maxMs = sumLatencyMs = 0;
+    }
+
+    // SpectrumJetson (photonvision-139): the native detection rate and capture -> publish latency
+    // (mean over the last ~1 s window) for the web UI, whose own fps is the capped Java preview's;
+    // -1 while this camera isn't publishing natively.
+    private volatile double nativeFps = -1, nativeLatencyMs = -1;
+
+    /** Frames detected and published natively per second over the last window, or -1. */
+    public double nativeFps() {
+        return nativeFps;
+    }
+
+    /** Mean native capture -> publish latency over the last window, ms, or -1. */
+    public double nativeLatencyMs() {
+        return nativeLatencyMs;
     }
 
     /** (Re)creates the topics when the camera is first seen or renamed. */

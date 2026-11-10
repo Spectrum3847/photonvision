@@ -37,8 +37,16 @@ public class UIDataPublisher implements CVPipelineResultConsumer {
     private final String uniqueName;
     private long lastUIResultUpdateTime = 0;
 
+    // SpectrumJetson (photonvision-139): {native fps, native latency ms}, each -1 when not native
+    private volatile java.util.function.Supplier<double[]> nativeStats = () -> null;
+
     public UIDataPublisher(String uniqueName) {
         this.uniqueName = uniqueName;
+    }
+
+    /** The camera's native detection stats, shown as the real rate (the UI fps is the preview's). */
+    public void setNativeStats(java.util.function.Supplier<double[]> nativeStats) {
+        this.nativeStats = nativeStats;
     }
 
     @Override
@@ -54,6 +62,11 @@ public class UIDataPublisher implements CVPipelineResultConsumer {
         dataMap.put("sequenceID", result.sequenceID);
         dataMap.put("fps", result.fps);
         dataMap.put("latency", result.getLatencyMillis());
+        double[] nat = nativeStats.get();
+        if (nat != null && nat[0] >= 0) {
+            dataMap.put("nativeFps", nat[0]);
+            dataMap.put("nativeLatency", nat[1]);
+        }
         List<Map<String, Object>> uiTargets = new ArrayList<>(result.targets.size());
 
         // We don't actually need to send targets during calibration and it can take up a lot (up to

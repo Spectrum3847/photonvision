@@ -202,7 +202,7 @@ public class VisionModule implements AutoCloseable {
         resultConsumers.addAll(extraConsumers);
         // SpectrumJetson: this camera's health on NetworkTables (from photonvision-16's camera half):
         // recoveries (photonvision-29), problem (-31), state and lastFrameAgeMs (-81).
-        resultConsumers.add(
+        var health =
                 new CameraHealthPublisher(
                         () -> visionSource.getSettables().getConfiguration().nickname,
                         () ->
@@ -246,7 +246,11 @@ public class VisionModule implements AutoCloseable {
                                                         instanceof
                                                         org.photonvision.vision.frame.provider.NativeFrameProvider nat
                                                 ? nat.getLastFrameAgeMs()
-                                                : -1));
+                                                : -1);
+        resultConsumers.add(health);
+        // SpectrumJetson (photonvision-139): the web UI shows the native rate as the real one
+        uiDataConsumer.setNativeStats(
+                () -> new double[] {health.nativeFps(), health.nativeLatencyMs()});
         // SpectrumJetson: the camera's mount (height, pitch, roll) from the tags it sees
         // (photonvision-17).
         resultConsumers.add(
