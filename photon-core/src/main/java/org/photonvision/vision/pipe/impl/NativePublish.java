@@ -243,6 +243,9 @@ public final class NativePublish {
                 : JAVA_FPS;
     }
 
+    /** Spectrum (pv-perf): the Java pipeline's current period while native publish is on, ns. */
+    public volatile long javaPeriodNs = 0;
+
     /**
      * NapaDetector, after each streamed frame: refresh this camera's native settings, track whether
      * it publishes.
@@ -319,7 +322,9 @@ public final class NativePublish {
 
     /** Whether the native side published recently (then the Java side doesn't publish rawBytes). */
     public boolean active() {
-        return pubHandle != 0 && System.nanoTime() - lastProgressNs < 200_000_000L;
+        // progress is seen on Java frames: allow three Java periods (5 fps while no stream is watched)
+        long window = Math.max(200_000_000L, 3 * javaPeriodNs);
+        return pubHandle != 0 && System.nanoTime() - lastProgressNs < window;
     }
 
     private volatile long camStamped = 0;

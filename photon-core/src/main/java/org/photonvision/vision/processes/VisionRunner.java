@@ -311,6 +311,10 @@ public class VisionRunner implements AutoCloseable {
                 double javaFps = org.photonvision.vision.pipe.impl.NativePublish.javaFpsNow();
                 boolean nativeOn = nativePublish != null && nativePublish.active() && javaFps > 0;
                 if (nativeOn) capNanos = Math.max(capNanos, (long) (1e9 / javaFps));
+                if (nativePublish != null) {
+                    // active() allows three Java periods: progress is seen on Java frames (5 fps unwatched)
+                    nativePublish.javaPeriodNs = nativeOn ? (long) (1e9 / javaFps) : 0;
+                }
                 // Spectrum (pv-perf): the decoder thread decodes only around the frames taken (and, while
                 // the results are published natively, one frame per take)
                 if (frameSupplier
