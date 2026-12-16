@@ -316,7 +316,13 @@ public class NeuralNetworkModelManager {
             return Optional.empty();
         }
 
-        return models.get(supportedBackends.get(0)).stream().findFirst();
+        for (Family backend : supportedBackends) {
+            var backendModels = models.get(backend);
+            if (backendModels != null && !backendModels.isEmpty()) {
+                return backendModels.stream().findFirst();
+            }
+        }
+        return Optional.empty();
     }
 
     // Do checking later on, when we create the model object
